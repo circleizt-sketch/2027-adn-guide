@@ -2479,7 +2479,7 @@ function res(key,label){const u=CFG[key];if(!u)return'<span class="dis">링크 �
 // 열기 + QR 보기(학습자 휴대폰으로 바로 접속)
 const resRow=(key,label)=>`<div class="res-actions">${res(key,label)}${canQR&&okUrl(CFG[key])?`<button class="button" data-qr="${key}">QR 보기</button>`:''}</div>`;
 const choices=go=>`<div class="list">${Object.entries(TYPES).map(([k,[n,d]],i)=>`<button class="item" data-type="${k}" data-go="${go}"${L.type===k?' aria-current="true"':''}><span class="num">${i+1}</span><span class="ttl">${n}</span><span class="dsc">${d}</span><span class="arr" aria-hidden="true">→</span></button>`).join('')}</div>`;
-const nav=p=>p==='home'?'':`<div class="page-nav"><a class="button" href="#home">← 전체 메뉴</a></div>`;
+const nav=p=>p==='home'?'':`<div class="page-nav">${L.type&&L.active&&!['start','guide','checklist','resources'].includes(p)?`<a class="button primary" href="#guide/${L.step}">← ${STEPS[L.step]} 안내로 돌아가기</a>`:''}<a class="button" href="#home">← 전체 메뉴</a></div>`;
 const ctx=m=>`<div class="ctx"><span>학습자 상황: <strong>${TYPES[L.type][0]}</strong></span>${m==='g'?'<a class="chg" href="#start">상황 변경</a>':'<button class="chg" data-clear>상황 변경</button>'}</div>`;
 const searchForm=(q='')=>`<form class="search" role="search"><label for="q">궁금한 내용 찾기</label><div><input id="q" type="search" name="q" value="${esc(q)}" placeholder="예: 진단, 결제" autocomplete="off" enterkeyhint="search"><button type="submit">찾기</button></div></form>`;
 function home(){
@@ -2502,7 +2502,8 @@ function guide(s){
   }
   return`${ctx('g')}${head(STEPS[s]+(tm?' · 권장 '+tm[s]:''),tm?'시간은 권장 예시입니다. 학습자에 맞춰 조정하되 직접 실습과 마무리 시간을 확보합니다.'+(t==='returning'?' 진단 이력이 없으면 진단 시간을 고려하여 조정합니다.':''):'')}${b}<div class="step-nav">${link(s?'guide/'+(s-1):'home',s?'← 이전 단계':'← 전체 메뉴')}${link(s<2?'guide/'+(s+1):'checklist',s<2?'다음 단계 →':'종료 전 점검표 →',1)}</div>`;
 }
-const bar=p=>{if(!L.type||p==='start')return'';return`<nav class="bar" aria-label="수업 단계와 바로가기"><div class="bar-in">${STEPS.map((n,i)=>`<a href="#guide/${i}"${p==='guide'&&i===L.step?' aria-current="step"':i===L.step?' class="last"':''}>${n}</a>`).join('')}<i></i><a href="#checklist"${p==='checklist'?' aria-current="page"':''}>점검표</a><a href="#resources"${p==='resources'?' aria-current="page"':''}>자료</a></div></nav>`};
+const BARPAGES=['guide','checklist','resources'];
+const bar=p=>{if(!L.type||!L.active||!BARPAGES.includes(p))return'';return`<nav class="bar" aria-label="수업 단계와 바로가기"><div class="bar-in">${STEPS.map((n,i)=>`<a href="#guide/${i}"${p==='guide'&&i===L.step?' aria-current="step"':i===L.step?' class="last"':''}>${n}</a>`).join('')}<i></i><a href="#checklist"${p==='checklist'?' aria-current="page"':''}>점검표</a><a href="#resources"${p==='resources'?' aria-current="page"':''}>자료</a></div></nav>`};
 const COMMON=[['participation','교육 참여 경험과 참여 차시를 확인했는가?'],['goal','희망 주제와 학습 수준을 고려하여 오늘의 목표를 정했는가?'],['practice','강사 시범 후 함께 해보기와 스스로 해보기를 실시했는가?'],['ability','학습자가 목표한 기능을 어느 정도 수행할 수 있는지 확인했는가?'],['review','온라인 학습자료 또는 혼자 해볼 활동으로 복습 방법을 안내했는가?'],['survey','당일 교육 만족도 조사를 실시했는가?'],['record','아임히어워크에 교육생 정보와 교육내용을 등록했는가?'],['time','아임히어워크에 교육 시작·종료를 적시에 기록했는가?']];
 const DIAG=['diagnosis','회원가입 및 역량진단을 진행하고, 결과를 함께 확인했는가?'];
 const checks=()=>[COMMON[0],...({first:[DIAG],returning:[['previous','이전 교육내용과 복습 상태, 어려워하는 부분을 확인했는가?'],...(L.noDiagnosis?[DIAG]:[])],difficult:[['judgment','학습자의 역량을 판단하여 교육을 진행했는가?']]})[L.type],...COMMON.slice(1)];
@@ -2513,7 +2514,7 @@ function checklist(){
   return head('종료 전 점검표','강사 개인 확인용이며 제출되지 않습니다.')+ctx('c')+(L.type==='returning'?`<label class="row"><input id="nodiag" type="checkbox"${L.noDiagnosis?' checked':''}><span>진단 이력이 없는 재참여자입니다<br><span class="small">선택하면 가입·역량진단 확인 항목이 추가됩니다.</span></span></label>`:'')+`<p class="progress" role="status">${count()}</p>`+r.map(([id,l])=>`<label class="row"><input type="checkbox" data-check="${id}"${L.checked.includes(id)?' checked':''}><span>${l}</span></label>`).join('')+(L.type==='difficult'?'<p class="note" style="margin-top:16px">당시 상황을 추후 문의 창구로 알려주시면 후속 조치에 도움이 됩니다. 필수 항목은 아닙니다.</p>':'')+`<section class="box" style="margin-top:24px">${source(rec)}</section><div class="step-nav">${link('guide/2','← 마무리 안내')}<button id="reset">새 수업 시작</button></div>`;
 }
 const resources=()=>head('교육자료 바로가기','‘열기’는 이 휴대폰에서 새 창으로 열고, ‘QR 보기’는 학습자 휴대폰으로 찍어 열 수 있게 크게 보여 줍니다.')+RES.map(([k,t,d])=>`<section class="res"><div><h2>${t}</h2><p class="small">${d}</p></div>${resRow(k,t+' 열기')}</section>`).join('')+`<p class="small" style="margin-top:20px">문의 창구: 어디나콜센터 · 아임히어워크 문의사항 · 재단 이메일</p>`;
-const help=()=>head('도움말')+`<section class="block"><h2>찾기</h2><p>위쪽 ‘찾기’나 첫 화면의 입력칸에 낱말을 넣으면 지도안에서 해당 내용을 바로 보여 줍니다. 자주 묻는 질문도 그곳에 있습니다.</p></section><section class="block"><h2>화면 아래 버튼</h2><p>학습자 상황을 고르면 화면 아래에 ‘도입 · 실습 · 마무리 · 점검표 · 자료’ 버튼이 계속 보입니다. 다른 화면을 보다가도 한 번에 수업 단계로 돌아올 수 있습니다.</p></section><section class="block"><h2>QR 보기</h2><p>역량진단·온라인 복습 옆의 ‘QR 보기’를 누르면 QR코드가 크게 나옵니다. 학습자 휴대폰 카메라로 찍으면 같은 페이지가 열립니다.</p></section><section class="block"><h2>글자 크기 조절</h2><p>상단의 ‘글자 − / 글자 +’로 본문 크기를 18~26px 사이에서 조절합니다. 설정은 이 기기에 저장됩니다.</p></section><section class="block"><h2>휴대폰에서 빠르게 다시 열기</h2><p>브라우저의 북마크에 저장하세요. iPhone Safari는 공유 메뉴, Android Chrome은 더보기 메뉴에서 ‘홈 화면에 추가’를 찾을 수 있습니다. 메뉴 이름은 브라우저에 따라 다릅니다.</p></section>`;
+const help=()=>head('도움말')+`<section class="block"><h2>찾기</h2><p>위쪽 ‘찾기’나 첫 화면의 입력칸에 낱말을 넣으면 지도안에서 해당 내용을 바로 보여 줍니다. 자주 묻는 질문도 그곳에 있습니다.</p></section><section class="block"><h2>화면 아래 버튼</h2><p>수업 안내를 보는 동안 화면 아래에 ‘도입 · 실습 · 마무리 · 점검표 · 자료’ 버튼이 나옵니다. ‘전체 메뉴’로 나가면 사라집니다.</p></section><section class="block"><h2>QR 보기</h2><p>역량진단·온라인 복습 옆의 ‘QR 보기’를 누르면 QR코드가 크게 나옵니다. 학습자 휴대폰 카메라로 찍으면 같은 페이지가 열립니다.</p></section><section class="block"><h2>글자 크기 조절</h2><p>상단의 ‘글자 − / 글자 +’로 본문 크기를 18~26px 사이에서 조절합니다. 설정은 이 기기에 저장됩니다.</p></section><section class="block"><h2>휴대폰에서 빠르게 다시 열기</h2><p>브라우저의 북마크에 저장하세요. iPhone Safari는 공유 메뉴, Android Chrome은 더보기 메뉴에서 ‘홈 화면에 추가’를 찾을 수 있습니다. 메뉴 이름은 브라우저에 따라 다릅니다.</p></section>`;
 function fullContent(){return`<h1>2027 AI탐험대 어디나지원단 표준 교육지도안</h1><p>한 차시 90분</p>`+Object.entries(C).map(([t,x])=>`<section class="sec block"><h2>${esc(t)}</h2>${source(x,true)}</section>`).join('')+`<section class="sec"><h2>교육자료 바로가기</h2><p>역량진단: ${esc(CFG.diagnosis)}</p><p>온라인 복습: ${esc(CFG.review)}</p><p>만족도 조사: ${esc(CFG.satisfaction||'링크 준비 중 · 재단에서 지정한 링크 또는 QR코드 확인')}</p><p>점검표는 강사 개인 확인용이며 제출되지 않습니다.</p></section>`}
 document.getElementById('print-body').innerHTML=fullContent();
 // 수준별 주제: 초급·중급·고급·공통 안내로 바로 이동
@@ -2554,6 +2555,7 @@ function search(q){
 }
 function render(){
   const route=location.hash.slice(1)||'home',p=route.split('/')[0],s=route.split('/')[1];let h;
+  if(p==='home'){L.active=false;save()}else if(p==='guide'&&L.type){L.active=true;save()}
   if(p==='home')h=home();
   else if(p==='start')h=head('수업 시작하기','학습자의 상황을 선택하세요.')+choices('guide/0');
   else if(p==='guide'&&/^[012]$/.test(s||''))h=L.type?guide(+s):head('수업 안내','학습자 상황을 먼저 선택하세요.')+choices('guide/'+s);
